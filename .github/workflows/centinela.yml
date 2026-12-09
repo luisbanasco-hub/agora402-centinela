@@ -4,7 +4,7 @@
 # Vive en un repo público porque GitHub no corre tareas programadas en repos privados del plan gratuito.
 name: centinela
 on:
-  # Cron re-registrado el 9-dic (00:40 ART): no había corrido ninguna vez por schedule.
+  # Cron re-registrado el 8-dic (23:40 ART): no había corrido ninguna vez por schedule.
   schedule:
     - cron: "41 * * * *"
   workflow_dispatch: {}

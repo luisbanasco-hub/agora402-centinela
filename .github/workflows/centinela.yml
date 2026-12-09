@@ -7,6 +7,9 @@ on:
   # Cron re-registrado el 8-dic (23:40 ART): no había corrido ninguna vez por schedule.
   schedule:
     - cron: "41 * * * *"
+    # Segundo horario: GitHub dispara los cron de forma irregular (9-dic: una sola corrida en 9 h).
+    # Con dos por hora, alcanza con que llegue una para no pasar 2 h a ciegas.
+    - cron: "11 * * * *"
   workflow_dispatch: {}
 permissions:
   contents: read

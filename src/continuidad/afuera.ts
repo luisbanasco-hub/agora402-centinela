@@ -449,15 +449,27 @@ export async function mirarFirmaDesdeAfuera(
   return { que, esperaba, encontro: `verifican: ${bien.join(", ")}`, ok: true };
 }
 
-/** El Centinela corre cada hora: más de esto entre dos corridas programadas es un hueco que hay que decir. */
-export const CRON_MAX_H = 2;
+/**
+ * El Centinela corre dos veces por hora (:41 y :11), pero GitHub dispara los cron de forma irregular (10-dic-2026:
+ * huecos de 5,2 h). Más de esto entre su corrida anterior y esta es un hueco que hay que decir. 3 h y no 2: con
+ * Ítaca andando, su vigía dispara una corrida a mano a las 2 h sin ninguna (src/vigia/centinela.ts), así que un
+ * hueco de más de 3 h es uno que ni el cron ni Ítaca taparon.
+ */
+export const CRON_MAX_H = 3;
+
+/** Las corridas que cuentan: las del cron y las disparadas a mano (por el vigía de Ítaca o por una persona). */
+export const EVENTOS_DEL_CRON: readonly string[] = ["schedule", "workflow_dispatch"];
 
 /**
- * El Centinela se mira a sí mismo: ¿su cron corrió en la hora anterior? `salida` es lo que devolvió
- * `gh run list --workflow vigia-externo.yml --event schedule --json databaseId,createdAt` con el token de
+ * El Centinela se mira a sí mismo: ¿corrió hace poco? `salida` es lo que devolvió
+ * `gh run list --workflow centinela.yml --limit 10 --json databaseId,createdAt,event` con el token de
  * la corrida (o null si no se pudo preguntar); `estaCorrida`, el GITHUB_RUN_ID, para no contarse a sí
- * mismo. Si entre la corrida anterior programada y ahora pasaron más de `maxH` horas, el cron estuvo
- * apagado o GitHub se lo salteó: nadie miraba desde afuera, y eso se dice.
+ * mismo. Cuenta tanto `schedule` como `workflow_dispatch`; una corrida sin `event` (la pregunta vieja, que
+ * filtraba con `--event schedule`) cuenta como del cron. Si entre la corrida anterior y ahora pasaron más de
+ * `maxH` horas, nadie miraba desde afuera, y eso se dice.
+ *
+ * La regla dura: con Ítaca apagada nadie dispara a mano, el cron de GitHub es la única fuente de corridas y un
+ * hueco de más de `maxH` sigue fallando. Las corridas a mano solo tapan huecos mientras Ítaca anda.
  *
  * Desde adentro no se puede ver que el Centinela está apagado (si está apagado no corre): esto ve el
  * hueco cuando vuelve. Que se vea mientras dura lo hace el vigía de Ítaca (src/vigia/centinela.ts).
@@ -469,7 +481,7 @@ export function mirarCronPropio(
   maxH: number = CRON_MAX_H,
 ): FilaAfuera {
   const que = "su propio cron";
-  const esperaba = `la corrida programada anterior a ≤ ${horas(maxH)}`;
+  const esperaba = `la corrida anterior (programada o a mano) a ≤ ${horas(maxH)}`;
   let lista: unknown;
   try {
     lista = salida === null ? null : JSON.parse(salida);
@@ -486,6 +498,7 @@ export function mirarCronPropio(
   const anterior = lista
     .map((c) => objeto(c))
     .filter((c) => c !== null && String(c.databaseId) !== String(estaCorrida))
+    .filter((c) => EVENTOS_DEL_CRON.includes(String(c!.event ?? "schedule")))
     .map((c) => fecha(c!.createdAt))
     .filter((x): x is Date => x !== null && x.getTime() <= ahora.getTime())
     .sort((a, b) => b.getTime() - a.getTime())[0];

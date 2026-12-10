@@ -9,7 +9,7 @@
 //
 // Variables (opcionales): VIGIA_EXTERNO_SITIO (https://agora402.com); VIGIA_EXTERNO_CORRIDAS, lo que
 // devolvió `gh run list` de este mismo workflow (el yml lo pide con el token de la corrida) y GITHUB_RUN_ID,
-// para que el Centinela diga si su propio cron tuvo un hueco de más de 2 h. Sin ellas, esa fila no sale.
+// para que el Centinela diga si su propio cron tuvo un hueco de más de 3 h (cuentan las programadas y las disparadas a mano). Sin ellas, esa fila no sale.
 import { mirarCronPropio, mirarDesdeAfuera, mirarFirmaDesdeAfuera, RUTAS_FIRMADAS_AFUERA, rutasDeServicioAfuera, servicioDeLaListaAfuera, tablaDeAfuera, type Documento } from '../../src/continuidad/afuera.ts'
 
 const sitio = (process.env.VIGIA_EXTERNO_SITIO || 'https://agora402.com').replace(/\/$/, '')

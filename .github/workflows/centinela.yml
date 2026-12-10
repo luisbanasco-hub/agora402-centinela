@@ -33,7 +33,7 @@ jobs:
           AVISO_URL: ${{ secrets.CENTINELA_AVISO_URL }}
         run: |
           set +e
-          VIGIA_EXTERNO_CORRIDAS=$(gh run list --workflow centinela.yml --event schedule --limit 5 --json databaseId,createdAt 2>&1)
+          VIGIA_EXTERNO_CORRIDAS=$(gh run list --workflow centinela.yml --limit 10 --json databaseId,createdAt,event 2>&1)
           export VIGIA_EXTERNO_CORRIDAS
           node --experimental-transform-types --no-warnings scripts/continuidad/vigia-externo.ts > salida.txt 2>&1
           codigo=$?

@@ -39,7 +39,12 @@ jobs:
           codigo=$?
           cat salida.txt
           if [ "$codigo" != "0" ]; then
-            if [ -n "$AVISO_URL" ]; then curl -fsS -m 20 -H "Title: Agora402" -H "Priority: high" -d "$(head -n 1 salida.txt | cut -c1-240)" "$AVISO_URL" || true; fi
+            # De 23 a 7 (hora de Argentina) el aviso llega en silencio, y un hueco del propio cron de GitHub
+            # (que GitHub dispara de forma irregular) nunca suena fuerte: lo que importa es si agora402.com está al día.
+            prio=high; h=$(TZ=America/Argentina/Buenos_Aires date +%H)
+            if [ "$h" -ge 23 ] || [ "$h" -lt 7 ]; then prio=low; fi
+            if [ "$(grep -c '^FALTA' salida.txt)" = "0" ] || ! grep '^FALTA' salida.txt | grep -qv 'su propio cron'; then prio=low; fi
+            if [ -n "$AVISO_URL" ]; then curl -fsS -m 20 -H "Title: Agora402" -H "Priority: $prio" -d "$(head -n 1 salida.txt | cut -c1-240)" "$AVISO_URL" || true; fi
             echo "::error::$(head -n 1 salida.txt | cut -c1-240)"
             exit 1
           fi
